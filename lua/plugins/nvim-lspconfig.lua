@@ -232,7 +232,9 @@ local function config()
   })
 
   lsp.enable('basecodels')
-  lsp.enable('cpfinderls')
+  if vim.fn.executable('cpfinder') == 1 then
+    lsp.enable('cpfinderls')
+  end
 
   setup_clangd()
   lsp.enable('neocmake')
