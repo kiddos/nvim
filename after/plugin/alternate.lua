@@ -48,10 +48,7 @@ end
 
 
 vim.api.nvim_create_user_command('A', alternate_file, { desc = 'Alternate files' })
-vim.api.nvim_set_var('mapleader', ',')
-vim.api.nvim_set_keymap('n', '<Leader><Leader>a', '', {
+vim.keymap.set('n', '<Leader><Leader>a', alternate_file, {
   silent = true,
-  noremap = true,
-  callback = alternate_file,
   desc = 'Alternate file',
 })

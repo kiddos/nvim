@@ -19,7 +19,7 @@ vim.api.nvim_create_autocmd('FileType', {
     'objc',
     'objcpp',
   },
-  callback = function()
-    vim.api.nvim_buf_set_keymap(0, 'n', ';', '$a;', { noremap = true });
+  callback = function(ev)
+    vim.keymap.set('n', ';', '$a;', { buffer = ev.buf })
   end,
 })

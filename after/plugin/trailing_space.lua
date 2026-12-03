@@ -34,11 +34,8 @@ api.nvim_set_hl(0, 'TrailingSpace', {
 })
 
 api.nvim_create_user_command('HighlightTrailingSpace', toggle_highlight_trailing_space, {})
-api.nvim_set_var('mapleader', ',')
-api.nvim_set_keymap('n', '<F4>', '', {
+vim.keymap.set('n', '<F4>', toggle_highlight_trailing_space, {
   silent = true,
-  noremap = true,
-  callback = toggle_highlight_trailing_space,
   desc = 'Highlight trailing space',
 })
 api.nvim_create_user_command('TrimSpace', trim_trailing_space, {})

@@ -1,1 +1,3 @@
-vim.api.nvim_create_user_command('ShowHighlight', "echo synIDattr(synID(line('.'), col('.'), 1), 'name')", {})
+vim.api.nvim_create_user_command('ShowHighlight', function()
+  vim.show_pos()
+end, { desc = 'Show highlight and syntax groups at cursor' })

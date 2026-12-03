@@ -111,17 +111,18 @@ local function tmux_socket()
 end
 
 local function tmux_command(args)
-  local cmd = string.format('%s -S %s %s', tmux_or_tmate_executable(), vim.fn.shellescape(tmux_socket()), args)
-  local res = vim.system({ 'sh', '-c', cmd }, { text = true }):wait()
+  local cmd = { tmux_or_tmate_executable(), '-S', tmux_socket() }
+  vim.list_extend(cmd, args)
+  local res = vim.system(cmd, { text = true }):wait()
   return res.stdout or ''
 end
 
 local function tmux_vim_pane_is_zoomed()
-  return tonumber(vim.trim(tmux_command("display-message -p '#{window_zoomed_flag}'"))) == 1
+  return tonumber(vim.trim(tmux_command({ 'display-message', '-p', '#{window_zoomed_flag}' }))) == 1
 end
 
 vim.api.nvim_create_user_command('TmuxNavigatorProcessList', function()
-  print(tmux_command("run-shell 'ps -o state= -o comm= -t ''''#{pane_tty}'''''"))
+  print(tmux_command({ 'run-shell', "ps -o state= -o comm= -t '#{pane_tty}'" }))
 end, {})
 
 local tmux_is_last_pane = false
@@ -158,18 +159,16 @@ local function tmux_aware_navigate(direction)
       pcall(vim.cmd.wall)
     end
 
-    local args = string.format(
-      'select-pane -t %s -%s',
-      vim.fn.shellescape(vim.env.TMUX_PANE or ''),
-      tmux_flag_from_direction[direction]
-    )
+    local select_args = { 'select-pane', '-t', vim.env.TMUX_PANE or '', '-' .. tmux_flag_from_direction[direction] }
     if opts.preserve_zoom then
-      args = args .. ' -Z'
+      table.insert(select_args, '-Z')
     end
     if opts.no_wrap and direction ~= 'p' then
-      args = string.format('if -F "#{pane_at_%s}" "" "%s"', pane_position_from_direction[direction], args)
+      local select_cmd = table.concat(select_args, ' ')
+      tmux_command({ 'if', '-F', string.format('#{pane_at_%s}', pane_position_from_direction[direction]), '', select_cmd })
+    else
+      tmux_command(select_args)
     end
-    tmux_command(args)
     tmux_is_last_pane = true
   else
     tmux_is_last_pane = false
