@@ -2,8 +2,10 @@ vim.api.nvim_set_keymap('t', '<Esc><Esc>', [[<C-\><C-n>]], { noremap = true, sil
 
 vim.api.nvim_create_autocmd("TermOpen", {
   pattern = "*",
-  callback = function()
-    vim.cmd("startinsert")
+  callback = function(ev)
+    if vim.api.nvim_get_current_buf() == ev.buf then
+      vim.cmd("startinsert")
+    end
   end,
 })
 
@@ -12,33 +14,42 @@ local term_context = {
   win = -1,
 }
 
+local function is_live_terminal(buf)
+  if not vim.api.nvim_buf_is_valid(buf) then
+    return false
+  end
+  if vim.bo[buf].buftype ~= 'terminal' then
+    return false
+  end
+  local job_id = vim.b[buf].terminal_job_id
+  return job_id ~= nil and vim.fn.jobwait({ job_id }, 0)[1] == -1
+end
+
 local create_terminal = function(input_buf)
-  local buf = 0
-  if vim.api.nvim_buf_is_valid(input_buf) then
+  local buf
+  if is_live_terminal(input_buf) then
     buf = input_buf
   else
     buf = vim.api.nvim_create_buf(false, true)
   end
 
-  local win_width = vim.api.nvim_win_get_width(0)
-  local win_height = vim.api.nvim_win_get_height(0)
-  local width = 50
-  local height = 16
+  local width = math.min(50, math.max(10, vim.o.columns - 4))
+  local height = math.min(16, math.max(5, vim.o.lines - vim.o.cmdheight - 4))
   local opts = {
     relative = 'editor',
     width = width,
     height = height,
-    col = win_width - width - 2,
-    row = win_height - height - 2,
+    col = math.max(0, vim.o.columns - width - 2),
+    row = math.max(0, vim.o.lines - vim.o.cmdheight - height - 2),
     style = 'minimal',
     border = 'rounded',
   }
   local win = vim.api.nvim_open_win(buf, true, opts)
 
   vim.api.nvim_create_autocmd('WinClosed', {
-    callback = function(args)
-      local win_id = tonumber(args.match)
-      if win_id == term_context.win then
+    pattern = tostring(win),
+    callback = function()
+      if term_context.win == win then
         term_context.win = -1
       end
     end,
@@ -53,8 +64,7 @@ local toggle_term = function()
     local term = create_terminal(term_context.buf)
     term_context.win = term[1]
     term_context.buf = term[2]
-    local buftype = vim.api.nvim_get_option_value('buftype', { buf = term_context.buf })
-    if buftype ~= 'terminal' then
+    if vim.bo[term_context.buf].buftype ~= 'terminal' then
       vim.cmd.terminal()
     end
     vim.cmd('startinsert')

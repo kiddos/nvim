@@ -32,9 +32,14 @@ register_mark_menu('RightClickCancelAllMarks', 'Clear Marks 🧸')
 
 local function show_menu()
   local mouse = vim.fn.getmousepos()
-  local row = mouse.line
-  local col = mouse.column
-  api.nvim_win_set_cursor(0, { row, col })
+  if mouse.winid ~= 0 and api.nvim_win_is_valid(mouse.winid) and mouse.line > 0 then
+    api.nvim_set_current_win(mouse.winid)
+    local buf = api.nvim_win_get_buf(mouse.winid)
+    local max_line = api.nvim_buf_line_count(buf)
+    local row = math.min(mouse.line, max_line)
+    local col = math.max(0, mouse.column - 1)
+    api.nvim_win_set_cursor(mouse.winid, { row, col })
+  end
 
   if vim.fn.pumvisible() == 0 then
     api.nvim_command('popup Mark')

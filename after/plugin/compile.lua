@@ -1,25 +1,24 @@
 local api = vim.api
 
-local register_command = function(filetype, key, command)
+local register_command = function(filetype, keys, command)
   api.nvim_create_autocmd('FileType', {
     pattern = filetype,
-    callback = function()
-      local current = api.nvim_get_current_buf()
+    callback = function(ev)
+      local run_compile = function()
+        vim.cmd.update()
+        api.nvim_command(command)
+      end
 
-      api.nvim_buf_create_user_command(current, 'Compile', command, {
+      api.nvim_buf_create_user_command(ev.buf, 'Compile', run_compile, {
         force = true,
         desc = 'compile code',
       })
 
-      local modes = { 'n', 'i' }
-      for _, mode in pairs(modes) do
-        api.nvim_buf_set_keymap(current, mode, key, '', {
+      for _, key in ipairs(keys) do
+        vim.keymap.set({ 'n', 'i' }, key, run_compile, {
+          buffer = ev.buf,
           silent = true,
-          noremap = true,
           desc = 'compile code',
-          callback = function()
-            api.nvim_command(command)
-          end
         })
       end
     end,
@@ -28,10 +27,8 @@ end
 
 local keys = { '<F33>', '<C-F9>' }
 
-for _, key in pairs(keys) do
-  register_command({ 'c', 'cpp' }, key, '!clang++ % -Wall -Wextra -Wshadow -std=c++20 -fsanitize=address -O1 -g -o %:r')
-  register_command({ 'rust' }, key, '!rustc %')
-  register_command({ 'cuda' }, key, '!nvcc % -o %:r &')
-  register_command({ 'java' }, key, '!javac % &')
-  register_command({ 'kotlin' }, key, '!kotlinc % -include-runtime -d %:r.jar')
-end
+register_command({ 'c', 'cpp' }, keys, '!clang++ %:S -Wall -Wextra -Wshadow -std=c++20 -fsanitize=address -O1 -g -o %:r:S')
+register_command({ 'rust' }, keys, '!rustc %:S')
+register_command({ 'cuda' }, keys, '!nvcc %:S -o %:r:S')
+register_command({ 'java' }, keys, '!javac %:S')
+register_command({ 'kotlin' }, keys, '!kotlinc %:S -include-runtime -d %:r:S.jar')

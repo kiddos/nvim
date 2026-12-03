@@ -1,27 +1,29 @@
 local api = vim.api
 
 local context = {
-  highlight_group = nil
+  matches = {},
 }
 
 local toggle_highlight_trailing_space = function()
+  local win = api.nvim_get_current_win()
   local opts = {
     title = 'Highlight Trailing space',
     timeout = 300,
   }
-  if context.highlight_group ~= nil then
-    vim.fn.matchdelete(context.highlight_group)
+  if context.matches[win] ~= nil then
+    pcall(vim.fn.matchdelete, context.matches[win], win)
     vim.notify('🛑 Disable highlight trailing space', vim.log.levels.INFO, opts)
-    context.highlight_group = nil
+    context.matches[win] = nil
   else
-    context.highlight_group = vim.fn.matchadd('TrailingSpace', [[\v(\s+$)|( +\ze\t)]])
-    -- context.highlight_group = vim.fn.matchadd('TrailingSpace', [[\s\+$]])
+    context.matches[win] = vim.fn.matchadd('TrailingSpace', [[\v(\s+$)|( +\ze\t)]])
     vim.notify('✅ Highlight trailing space', vim.log.levels.INFO, opts)
   end
 end
 
 local trim_trailing_space = function()
+  local view = vim.fn.winsaveview()
   vim.cmd([[keeppatterns %s/\s\+$//e]])
+  vim.fn.winrestview(view)
 end
 
 api.nvim_set_hl(0, 'TrailingSpace', {

@@ -54,9 +54,10 @@ local function go(lnum1, lnum2, force_uncomment)
   for _, raw in ipairs(buf_lines) do
     local _, trimmed = split_non_ws_span(raw)
     trimmed = trimmed or ''
-    l, r = strip_white_space(l, r, trimmed)
-    if #trimmed > 0 and (not vim.startswith(trimmed, l) or #trimmed < #r or (#r > 0 and trimmed:sub(-#r) ~= r)) then
+    local ll, rr = strip_white_space(l, r, trimmed)
+    if #trimmed > 0 and (not vim.startswith(trimmed, ll) or #trimmed < #ll + #rr or (#rr > 0 and trimmed:sub(-#rr) ~= rr)) then
       uncomment = 0
+      break
     end
   end
 
@@ -70,13 +71,12 @@ local function go(lnum1, lnum2, force_uncomment)
     end
 
     local lead, trimmed, trail = split_non_ws_span(line)
-    if force_uncomment then
-      if trimmed and vim.startswith(trimmed, l) then
-        line = lead .. trimmed:sub(#l + 1, #trimmed - #r) .. trail
-      end
-    elseif uncomment ~= 0 then
+    if force_uncomment or uncomment ~= 0 then
       if trimmed then
-        line = lead .. trimmed:sub(#l + 1, #trimmed - #r) .. trail
+        local ll, rr = strip_white_space(l, r, trimmed)
+        if vim.startswith(trimmed, ll) and #trimmed >= #ll + #rr and (#rr == 0 or trimmed:sub(-#rr) == rr) then
+          line = lead .. trimmed:sub(#ll + 1, #trimmed - #rr) .. trail
+        end
       end
     else
       if trimmed then

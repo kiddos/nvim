@@ -2,11 +2,9 @@ local function show_current_treesitter_node()
   local bufnr = vim.api.nvim_get_current_buf()
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))
 
-  -- Neovim's cursor positions are 0-indexed for rows and columns,
-  -- but treesitter's get_node expects 0-indexed row and 0-indexed byte offset for column
-  -- For display, it's often 1-indexed. Let's stick to 0-indexed for internal logic.
-
-  local node = vim.treesitter.get_node({ bufnr = bufnr, row = row, col = col })
+  -- nvim_win_get_cursor returns 1-indexed row and 0-indexed byte column;
+  -- vim.treesitter.get_node expects 0-indexed row and 0-indexed byte column.
+  local node = vim.treesitter.get_node({ bufnr = bufnr, row = row - 1, col = col })
 
   if not node then
     print("No Tree-sitter node found at cursor.")
@@ -17,8 +15,9 @@ local function show_current_treesitter_node()
   print("Type: " .. node:type())
   local start_row, start_col, end_row, end_col = node:range()
   print(string.format("Range: [%d:%d] - [%d:%d]", start_row + 1, start_col + 1, end_row + 1, end_col + 1))
-  if pcall(node.current_text, node) then -- Check if current_text exists (Neovim 0.10+)
-    print("Text: " .. vim.inspect(node:current_text()))
+  local ok_text, node_text = pcall(vim.treesitter.get_node_text, node, bufnr)
+  if ok_text and node_text then
+    print("Text: " .. vim.inspect(node_text))
   end
 
   print("\n--- Ancestors (Parent Chain) ---")
@@ -30,8 +29,9 @@ local function show_current_treesitter_node()
     print(string.format("%sLevel %d: Type: %s, Range: [%d:%d] - [%d:%d]",
       string.rep("  ", level), level, current_ancestor:type(),
       a_start_row + 1, a_start_col + 1, a_end_row + 1, a_end_col + 1))
-    if pcall(current_ancestor.current_text, current_ancestor) then
-      print(string.format("%s  Text: %s", string.rep("  ", level), vim.inspect(current_ancestor:current_text())))
+    local ok_anc_text, anc_text = pcall(vim.treesitter.get_node_text, current_ancestor, bufnr)
+    if ok_anc_text and anc_text then
+      print(string.format("%s  Text: %s", string.rep("  ", level), vim.inspect(anc_text)))
     end
     current_ancestor = current_ancestor:parent()
   end

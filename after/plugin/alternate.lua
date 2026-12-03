@@ -18,8 +18,22 @@ local file_exists = function(filename)
   return stat and stat.type or false
 end
 
+local find_alternate_file = function(base_name, alternate_extensions)
+  for _, ext in ipairs(alternate_extensions) do
+    local candidate = base_name .. '.' .. ext
+    if file_exists(candidate) then
+      return candidate
+    end
+  end
+  return base_name .. '.' .. alternate_extensions[1]
+end
+
 local alternate_file = function()
-  local current_path = vim.fn.expand('%:p')
+  local current_path = vim.api.nvim_buf_get_name(0)
+  if current_path == '' then
+    return
+  end
+
   local current_extension = string.lower(vim.fn.fnamemodify(current_path, ':e'))
   local alternate_extensions = ALTERNATE_EXTENSIONS[current_extension]
 
@@ -27,19 +41,9 @@ local alternate_file = function()
     return
   end
 
-  local find_alternate_file = function()
-    local filename = vim.fn.expand('%:p:r')
-    for _, ext in pairs(alternate_extensions) do
-      local alternate_file = filename .. '.' .. ext
-      if file_exists(alternate_file) then
-        return alternate_file
-      end
-    end
-    return filename .. '.' .. alternate_extensions[1]
-  end
-
-  local alternate_file = find_alternate_file()
-  vim.api.nvim_command(':e ' .. alternate_file)
+  local base_name = vim.fn.fnamemodify(current_path, ':p:r')
+  local target_file = find_alternate_file(base_name, alternate_extensions)
+  vim.cmd({ cmd = 'edit', args = { target_file } })
 end
 
 
